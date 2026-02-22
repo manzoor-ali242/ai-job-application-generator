@@ -1,0 +1,27 @@
+# Debug and setup scripts
+*.pyc
+__pycache__/
+fix_*.py
+debug_*.py
+diagnose.py
+setup_*.py
+create_via_api.py
+build_workflow.py
+check_workflow.py
+test_webhook.py
+get_error.py
+delete_workflow.py
+verify_workflow.py
+
+# Environment and credentials
+.env
+*.key
+*.pem
+config
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Node modules
+node_modules/

@@ -1,0 +1,293 @@
+{
+    "name": "Job Application Generator",
+    "nodes": [
+        {
+            "parameters": {
+                "httpMethod": "POST",
+                "path": "job-application",
+                "responseMode": "responseNode",
+                "options": {}
+            },
+            "name": "Webhook Trigger",
+            "type": "n8n-nodes-base.webhook",
+            "typeVersion": 2,
+            "position": [
+                200,
+                300
+            ],
+            "webhookId": "YOUR_WEBHOOK_ID"
+        },
+        {
+            "parameters": {
+                "resource": "chat",
+                "operation": "message",
+                "model": {
+                    "__rl": true,
+                    "value": "gpt-4.1-mini",
+                    "mode": "list"
+                },
+                "messages": {
+                    "values": [
+                        {
+                            "content": "You are an expert career coach and professional writer. Analyze the following job description and generate customized application content.\n\nJob Title: {{ $json.body.job_title }}\nCompany: {{ $json.body.company_name }}\nJob Description:\n{{ $json.body.job_description }}\n\nYou MUST respond with valid JSON only (no markdown, no code fences). Use this exact structure:\n{\n  \"extracted_skills\": [\"skill1\", \"skill2\", \"skill3\"],\n  \"cover_letter\": \"A professional cover letter (3-4 paragraphs) tailored to this specific role and company.\",\n  \"resume_bullets\": [\n    \"Tailored resume bullet 1 using metrics and action verbs\",\n    \"Tailored resume bullet 2 using metrics and action verbs\",\n    \"Tailored resume bullet 3 using metrics and action verbs\",\n    \"Tailored resume bullet 4 using metrics and action verbs\",\n    \"Tailored resume bullet 5 using metrics and action verbs\"\n  ],\n  \"linkedin_message\": \"A short, professional LinkedIn message to a recruiter at this company (2-3 sentences max).\"\n}\n\nRules:\n- Extract 5-10 key required skills from the job description\n- Cover letter should be specific to the company and role, not generic\n- Resume bullets should use strong action verbs and quantifiable metrics\n- LinkedIn message should be concise and personal\n- Return ONLY valid JSON, no other text",
+                            "role": "user"
+                        }
+                    ]
+                },
+                "options": {
+                    "temperature": 0.7,
+                    "maxTokens": 2000
+                }
+            },
+            "name": "Analyze Job with AI",
+            "type": "@n8n/n8n-nodes-langchain.openAi",
+            "typeVersion": 1.8,
+            "position": [
+                480,
+                300
+            ],
+            "credentials": {
+                "openAiApi": {
+                    "id": "YOUR_OPENAI_CREDENTIAL_ID",
+                    "name": "OpenAI API Key"
+                }
+            }
+        },
+        {
+            "parameters": {
+                "mode": "manual",
+                "duplicateItem": false,
+                "assignments": {
+                    "assignments": [
+                        {
+                            "id": "a1",
+                            "name": "jobTitle",
+                            "value": "={{ $('Webhook Trigger').item.json.body.job_title }}",
+                            "type": "string"
+                        },
+                        {
+                            "id": "a2",
+                            "name": "companyName",
+                            "value": "={{ $('Webhook Trigger').item.json.body.company_name }}",
+                            "type": "string"
+                        },
+                        {
+                            "id": "a3",
+                            "name": "applicationDate",
+                            "value": "={{ $now.format('yyyy-MM-dd HH:mm:ss') }}",
+                            "type": "string"
+                        },
+                        {
+                            "id": "a4",
+                            "name": "aiRaw",
+                            "value": "={{ $json.message.content }}",
+                            "type": "string"
+                        },
+                        {
+                            "id": "a5",
+                            "name": "docTitle",
+                            "value": "={{ $('Webhook Trigger').item.json.body.job_title + ' - ' + $('Webhook Trigger').item.json.body.company_name + ' Application' }}",
+                            "type": "string"
+                        },
+                        {
+                            "id": "a6",
+                            "name": "docContent",
+                            "value": "={{ $json.message.content }}",
+                            "type": "string"
+                        }
+                    ]
+                },
+                "options": {}
+            },
+            "name": "Parse AI Response",
+            "type": "n8n-nodes-base.set",
+            "typeVersion": 3.4,
+            "position": [
+                760,
+                300
+            ]
+        },
+        {
+            "parameters": {
+                "operation": "create",
+                "title": "={{ $json.docTitle }}",
+                "options": {}
+            },
+            "name": "Create Google Doc",
+            "type": "n8n-nodes-base.googleDocs",
+            "typeVersion": 2,
+            "position": [
+                1040,
+                300
+            ],
+            "credentials": {
+                "googleDocsOAuth2Api": {
+                    "id": "YOUR_GOOGLE_DOCS_CREDENTIAL_ID",
+                    "name": "Google Docs account"
+                }
+            }
+        },
+        {
+            "parameters": {
+                "operation": "appendOrUpdate",
+                "documentId": {
+                    "__rl": true,
+                    "value": "YOUR_GOOGLE_SHEET_ID",
+                    "mode": "id"
+                },
+                "sheetName": {
+                    "__rl": true,
+                    "value": "gid=0",
+                    "mode": "list",
+                    "cachedResultName": "Sheet1"
+                },
+                "columns": {
+                    "mappingMode": "defineBelow",
+                    "value": {
+                        "Date": "={{ $('Parse AI Response').item.json.applicationDate }}",
+                        "Job Title": "={{ $('Parse AI Response').item.json.jobTitle }}",
+                        "Company": "={{ $('Parse AI Response').item.json.companyName }}",
+                        "Extracted Skills": "={{ $('Parse AI Response').item.json.aiRaw }}",
+                        "Google Doc Link": "=https://docs.google.com/document/d/{{ $('Create Google Doc').item.json.id }}/edit"
+                    },
+                    "matchingColumns": [],
+                    "schema": [
+                        {
+                            "id": "Date",
+                            "displayName": "Date",
+                            "required": false,
+                            "defaultMatch": false,
+                            "display": true,
+                            "type": "string",
+                            "canBeUsedToMatch": true
+                        },
+                        {
+                            "id": "Job Title",
+                            "displayName": "Job Title",
+                            "required": false,
+                            "defaultMatch": false,
+                            "display": true,
+                            "type": "string",
+                            "canBeUsedToMatch": true
+                        },
+                        {
+                            "id": "Company",
+                            "displayName": "Company",
+                            "required": false,
+                            "defaultMatch": false,
+                            "display": true,
+                            "type": "string",
+                            "canBeUsedToMatch": true
+                        },
+                        {
+                            "id": "Extracted Skills",
+                            "displayName": "Extracted Skills",
+                            "required": false,
+                            "defaultMatch": false,
+                            "display": true,
+                            "type": "string",
+                            "canBeUsedToMatch": true
+                        },
+                        {
+                            "id": "Google Doc Link",
+                            "displayName": "Google Doc Link",
+                            "required": false,
+                            "defaultMatch": false,
+                            "display": true,
+                            "type": "string",
+                            "canBeUsedToMatch": true
+                        }
+                    ]
+                },
+                "options": {}
+            },
+            "name": "Log to Google Sheet",
+            "type": "n8n-nodes-base.googleSheets",
+            "typeVersion": 4.5,
+            "position": [
+                1320,
+                300
+            ],
+            "credentials": {
+                "googleSheetsOAuth2Api": {
+                    "id": "YOUR_GOOGLE_SHEETS_CREDENTIAL_ID",
+                    "name": "Google Sheets account"
+                }
+            }
+        },
+        {
+            "parameters": {
+                "respondWith": "json",
+                "responseBody": "={{ JSON.stringify({ status: 'success', data: { job_title: $('Parse AI Response').item.json.jobTitle, company: $('Parse AI Response').item.json.companyName, google_doc_link: 'https://docs.google.com/document/d/' + $('Create Google Doc').item.json.id + '/edit' } }) }}",
+                "options": {}
+            },
+            "name": "Webhook Response",
+            "type": "n8n-nodes-base.respondToWebhook",
+            "typeVersion": 1.1,
+            "position": [
+                1600,
+                300
+            ]
+        }
+    ],
+    "connections": {
+        "Webhook Trigger": {
+            "main": [
+                [
+                    {
+                        "node": "Analyze Job with AI",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Analyze Job with AI": {
+            "main": [
+                [
+                    {
+                        "node": "Parse AI Response",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Parse AI Response": {
+            "main": [
+                [
+                    {
+                        "node": "Create Google Doc",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Create Google Doc": {
+            "main": [
+                [
+                    {
+                        "node": "Log to Google Sheet",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Log to Google Sheet": {
+            "main": [
+                [
+                    {
+                        "node": "Webhook Response",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        }
+    },
+    "settings": {
+        "executionOrder": "v1"
+    }
+}

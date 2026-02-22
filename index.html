@@ -1,0 +1,807 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Job Application Generator</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-primary: #0a0a0f;
+            --bg-secondary: #12121a;
+            --bg-card: #1a1a2e;
+            --bg-input: #16162a;
+            --border: #2a2a4a;
+            --border-focus: #6c5ce7;
+            --accent: #6c5ce7;
+            --accent-glow: rgba(108, 92, 231, 0.3);
+            --accent-hover: #7c6ff7;
+            --text-primary: #e8e8f0;
+            --text-secondary: #a0a0c0;
+            --text-muted: #6a6a8a;
+            --success: #00d2a0;
+            --success-bg: rgba(0, 210, 160, 0.1);
+            --error: #ff6b6b;
+            --error-bg: rgba(255, 107, 107, 0.1);
+            --gradient-1: linear-gradient(135deg, #6c5ce7, #a855f7, #6c5ce7);
+            --gradient-2: linear-gradient(135deg, #0a0a1a, #1a1a3e);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        /* Animated background */
+        .bg-grid {
+            position: fixed;
+            inset: 0;
+            background-image:
+                radial-gradient(circle at 25% 25%, rgba(108, 92, 231, 0.05) 0%, transparent 50%),
+                radial-gradient(circle at 75% 75%, rgba(168, 85, 247, 0.05) 0%, transparent 50%);
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .bg-grid::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background-image:
+                linear-gradient(rgba(108, 92, 231, 0.03) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(108, 92, 231, 0.03) 1px, transparent 1px);
+            background-size: 60px 60px;
+            animation: gridMove 20s linear infinite;
+        }
+
+        @keyframes gridMove {
+            0% { transform: translate(0, 0); }
+            100% { transform: translate(60px, 60px); }
+        }
+
+        /* Header */
+        .header {
+            position: relative;
+            z-index: 1;
+            padding: 40px 20px 20px;
+            text-align: center;
+        }
+
+        .header-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 6px 16px;
+            background: rgba(108, 92, 231, 0.1);
+            border: 1px solid rgba(108, 92, 231, 0.2);
+            border-radius: 100px;
+            font-size: 12px;
+            font-weight: 500;
+            color: var(--accent);
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            margin-bottom: 20px;
+        }
+
+        .header-badge .dot {
+            width: 6px;
+            height: 6px;
+            background: var(--success);
+            border-radius: 50%;
+            animation: pulse 2s ease-in-out infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.5; transform: scale(0.8); }
+        }
+
+        .header h1 {
+            font-size: clamp(28px, 5vw, 48px);
+            font-weight: 800;
+            background: var(--gradient-1);
+            background-size: 200% 200%;
+            animation: gradientShift 4s ease-in-out infinite;
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 12px;
+            line-height: 1.1;
+        }
+
+        @keyframes gradientShift {
+            0%, 100% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+        }
+
+        .header p {
+            font-size: 16px;
+            color: var(--text-secondary);
+            max-width: 520px;
+            margin: 0 auto;
+            line-height: 1.6;
+        }
+
+        /* Main Layout */
+        .container {
+            position: relative;
+            z-index: 1;
+            max-width: 1200px;
+            margin: 30px auto;
+            padding: 0 20px;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 24px;
+        }
+
+        @media (max-width: 900px) {
+            .container {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* Cards */
+        .card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 32px;
+            position: relative;
+            overflow: hidden;
+            transition: border-color 0.3s ease;
+        }
+
+        .card:hover {
+            border-color: rgba(108, 92, 231, 0.3);
+        }
+
+        .card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 1px;
+            background: linear-gradient(90deg, transparent, var(--accent), transparent);
+            opacity: 0.5;
+        }
+
+        .card-title {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 18px;
+            font-weight: 600;
+            margin-bottom: 24px;
+            color: var(--text-primary);
+        }
+
+        .card-title .icon {
+            width: 36px;
+            height: 36px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: rgba(108, 92, 231, 0.1);
+            border-radius: 10px;
+            font-size: 18px;
+        }
+
+        /* Form */
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            font-size: 13px;
+            font-weight: 500;
+            color: var(--text-secondary);
+            margin-bottom: 8px;
+            letter-spacing: 0.3px;
+        }
+
+        .form-group label .required {
+            color: var(--accent);
+        }
+
+        .form-group input,
+        .form-group textarea {
+            width: 100%;
+            padding: 12px 16px;
+            background: var(--bg-input);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            color: var(--text-primary);
+            font-family: 'Inter', sans-serif;
+            font-size: 14px;
+            transition: all 0.2s ease;
+            outline: none;
+        }
+
+        .form-group input::placeholder,
+        .form-group textarea::placeholder {
+            color: var(--text-muted);
+        }
+
+        .form-group input:focus,
+        .form-group textarea:focus {
+            border-color: var(--border-focus);
+            box-shadow: 0 0 0 3px var(--accent-glow);
+        }
+
+        .form-group textarea {
+            min-height: 160px;
+            resize: vertical;
+            line-height: 1.6;
+        }
+
+        /* Submit Button */
+        .submit-btn {
+            width: 100%;
+            padding: 14px 24px;
+            background: var(--gradient-1);
+            background-size: 200% 200%;
+            border: none;
+            border-radius: 12px;
+            color: white;
+            font-family: 'Inter', sans-serif;
+            font-size: 15px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            letter-spacing: 0.3px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .submit-btn:hover {
+            background-size: 100% 100%;
+            transform: translateY(-1px);
+            box-shadow: 0 8px 30px var(--accent-glow);
+        }
+
+        .submit-btn:active {
+            transform: translateY(0);
+        }
+
+        .submit-btn:disabled {
+            opacity: 0.7;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .submit-btn .spinner {
+            width: 18px;
+            height: 18px;
+            border: 2px solid rgba(255,255,255,0.3);
+            border-top-color: white;
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+            display: none;
+        }
+
+        .submit-btn.loading .spinner {
+            display: block;
+        }
+
+        .submit-btn.loading .btn-text {
+            display: none;
+        }
+
+        .submit-btn .loading-text {
+            display: none;
+        }
+
+        .submit-btn.loading .loading-text {
+            display: inline;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        /* Results Panel */
+        .results-panel {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        .result-placeholder {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 400px;
+            text-align: center;
+            color: var(--text-muted);
+        }
+
+        .result-placeholder .icon-large {
+            font-size: 48px;
+            margin-bottom: 16px;
+            opacity: 0.5;
+        }
+
+        .result-placeholder p {
+            font-size: 14px;
+            line-height: 1.6;
+        }
+
+        /* Result Sections */
+        .result-section {
+            background: var(--bg-input);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            overflow: hidden;
+            animation: fadeInUp 0.4s ease forwards;
+            opacity: 0;
+        }
+
+        .result-section:nth-child(1) { animation-delay: 0.1s; }
+        .result-section:nth-child(2) { animation-delay: 0.2s; }
+        .result-section:nth-child(3) { animation-delay: 0.3s; }
+        .result-section:nth-child(4) { animation-delay: 0.4s; }
+        .result-section:nth-child(5) { animation-delay: 0.5s; }
+
+        @keyframes fadeInUp {
+            from { opacity: 0; transform: translateY(12px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .result-section-header {
+            padding: 14px 18px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            cursor: pointer;
+            user-select: none;
+            transition: background 0.2s;
+        }
+
+        .result-section-header:hover {
+            background: rgba(108, 92, 231, 0.05);
+        }
+
+        .result-section-header .label {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 14px;
+            font-weight: 600;
+        }
+
+        .result-section-header .label .emoji {
+            font-size: 16px;
+        }
+
+        .result-section-header .chevron {
+            font-size: 12px;
+            color: var(--text-muted);
+            transition: transform 0.2s;
+        }
+
+        .result-section.expanded .chevron {
+            transform: rotate(180deg);
+        }
+
+        .result-section-body {
+            padding: 0 18px 16px;
+            display: none;
+            font-size: 14px;
+            line-height: 1.7;
+            color: var(--text-secondary);
+            white-space: pre-wrap;
+        }
+
+        .result-section.expanded .result-section-body {
+            display: block;
+        }
+
+        /* Skills Tags */
+        .skills-container {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .skill-tag {
+            padding: 5px 14px;
+            background: rgba(108, 92, 231, 0.1);
+            border: 1px solid rgba(108, 92, 231, 0.2);
+            border-radius: 100px;
+            font-size: 12px;
+            font-weight: 500;
+            color: var(--accent);
+            animation: fadeIn 0.3s ease forwards;
+            opacity: 0;
+        }
+
+        @keyframes fadeIn {
+            to { opacity: 1; }
+        }
+
+        /* Bullet list */
+        .bullet-list {
+            list-style: none;
+            padding: 0;
+        }
+
+        .bullet-list li {
+            padding: 8px 0;
+            padding-left: 20px;
+            position: relative;
+        }
+
+        .bullet-list li::before {
+            content: '▸';
+            position: absolute;
+            left: 0;
+            color: var(--accent);
+            font-weight: bold;
+        }
+
+        /* Success/Error Banners */
+        .banner {
+            padding: 14px 18px;
+            border-radius: 10px;
+            font-size: 13px;
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            animation: fadeInUp 0.3s ease forwards;
+        }
+
+        .banner.success {
+            background: var(--success-bg);
+            border: 1px solid rgba(0, 210, 160, 0.2);
+            color: var(--success);
+        }
+
+        .banner.error {
+            background: var(--error-bg);
+            border: 1px solid rgba(255, 107, 107, 0.2);
+            color: var(--error);
+        }
+
+        /* Doc Link */
+        .doc-link {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 10px 18px;
+            background: rgba(0, 210, 160, 0.1);
+            border: 1px solid rgba(0, 210, 160, 0.2);
+            border-radius: 10px;
+            color: var(--success);
+            text-decoration: none;
+            font-size: 13px;
+            font-weight: 500;
+            transition: all 0.2s;
+            margin-top: 8px;
+        }
+
+        .doc-link:hover {
+            background: rgba(0, 210, 160, 0.15);
+            transform: translateY(-1px);
+        }
+
+        /* Footer */
+        .footer {
+            position: relative;
+            z-index: 1;
+            text-align: center;
+            padding: 40px 20px;
+            color: var(--text-muted);
+            font-size: 12px;
+        }
+
+        .footer a {
+            color: var(--accent);
+            text-decoration: none;
+        }
+
+        /* Webhook URL config */
+        .config-bar {
+            position: relative;
+            z-index: 1;
+            max-width: 1200px;
+            margin: 0 auto 10px;
+            padding: 0 20px;
+        }
+
+        .config-bar details {
+            background: rgba(108, 92, 231, 0.05);
+            border: 1px solid rgba(108, 92, 231, 0.1);
+            border-radius: 10px;
+            padding: 10px 16px;
+        }
+
+        .config-bar summary {
+            font-size: 12px;
+            color: var(--text-muted);
+            cursor: pointer;
+            user-select: none;
+        }
+
+        .config-bar .config-input {
+            margin-top: 10px;
+            display: flex;
+            gap: 8px;
+            align-items: center;
+        }
+
+        .config-bar .config-input label {
+            font-size: 12px;
+            color: var(--text-secondary);
+            white-space: nowrap;
+        }
+
+        .config-bar .config-input input {
+            flex: 1;
+            padding: 8px 12px;
+            background: var(--bg-input);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            color: var(--text-primary);
+            font-family: 'Inter', monospace;
+            font-size: 12px;
+            outline: none;
+        }
+
+        .config-bar .config-input input:focus {
+            border-color: var(--border-focus);
+        }
+    </style>
+</head>
+<body>
+    <div class="bg-grid"></div>
+
+    <header class="header">
+        <div class="header-badge">
+            <span class="dot"></span>
+            Powered by n8n + OpenAI
+        </div>
+        <h1>AI Job Application<br>Generator</h1>
+        <p>Paste a job description and instantly generate a tailored cover letter, resume bullets, and LinkedIn message — all powered by AI.</p>
+    </header>
+
+    <div class="config-bar">
+        <details>
+            <summary>⚙️ Webhook URL Configuration</summary>
+            <div class="config-input">
+                <label>Webhook URL:</label>
+                <input type="text" id="webhookUrl" value="http://localhost:5678/webhook-test/job-application" 
+                       placeholder="http://localhost:5678/webhook/job-application">
+            </div>
+        </details>
+    </div>
+
+    <div class="container">
+        <!-- Input Form -->
+        <div class="card">
+            <div class="card-title">
+                <div class="icon">📝</div>
+                Job Details
+            </div>
+            <form id="jobForm">
+                <div class="form-group">
+                    <label>Job Title <span class="required">*</span></label>
+                    <input type="text" id="jobTitle" placeholder="e.g. Senior Python Developer" required>
+                </div>
+                <div class="form-group">
+                    <label>Company Name <span class="required">*</span></label>
+                    <input type="text" id="companyName" placeholder="e.g. Google, Microsoft, TechCorp" required>
+                </div>
+                <div class="form-group">
+                    <label>Job Description <span class="required">*</span></label>
+                    <textarea id="jobDescription" placeholder="Paste the full job description here...&#10;&#10;Include requirements, responsibilities, qualifications, etc." required></textarea>
+                </div>
+                <button type="submit" class="submit-btn" id="submitBtn">
+                    <span class="btn-text">✨ Generate Application Content</span>
+                    <div class="spinner"></div>
+                    <span class="loading-text">Generating with AI...</span>
+                </button>
+            </form>
+        </div>
+
+        <!-- Results Panel -->
+        <div class="card">
+            <div class="card-title">
+                <div class="icon">🎯</div>
+                Generated Content
+            </div>
+            <div id="results">
+                <div class="result-placeholder">
+                    <div class="icon-large">🚀</div>
+                    <p>Fill in the job details and click generate.<br>Your tailored application content will appear here.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <footer class="footer">
+        Built with <a href="https://n8n.io" target="_blank">n8n</a> workflow automation &amp; OpenAI GPT-4.1-mini
+    </footer>
+
+    <script>
+        const form = document.getElementById('jobForm');
+        const submitBtn = document.getElementById('submitBtn');
+        const resultsDiv = document.getElementById('results');
+
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            const jobTitle = document.getElementById('jobTitle').value.trim();
+            const companyName = document.getElementById('companyName').value.trim();
+            const jobDescription = document.getElementById('jobDescription').value.trim();
+            const webhookUrl = document.getElementById('webhookUrl').value.trim();
+
+            if (!jobTitle || !companyName || !jobDescription) return;
+
+            // Loading state
+            submitBtn.classList.add('loading');
+            submitBtn.disabled = true;
+            resultsDiv.innerHTML = `
+                <div class="result-placeholder">
+                    <div class="icon-large" style="animation: spin 1.5s linear infinite;">⚙️</div>
+                    <p>Analyzing job description...<br>Generating tailored content with AI...</p>
+                </div>
+            `;
+
+            try {
+                const response = await fetch(webhookUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        job_title: jobTitle,
+                        company_name: companyName,
+                        job_description: jobDescription
+                    })
+                });
+
+                const data = await response.json();
+
+                if (data.status === 'success') {
+                    renderSuccess(data);
+                } else {
+                    renderError(data.message || 'Unexpected response from workflow.');
+                }
+            } catch (err) {
+                renderError(`Connection failed: ${err.message}. Make sure n8n is running and the workflow is active.`);
+            } finally {
+                submitBtn.classList.remove('loading');
+                submitBtn.disabled = false;
+            }
+        });
+
+        function renderSuccess(data) {
+            const info = data.data || {};
+            // Try to parse skills
+            let skills = [];
+            if (info.extracted_skills) {
+                if (typeof info.extracted_skills === 'string') {
+                    skills = info.extracted_skills.split(',').map(s => s.trim()).filter(Boolean);
+                } else if (Array.isArray(info.extracted_skills)) {
+                    skills = info.extracted_skills;
+                }
+            }
+
+            // Also try to get the full AI content from the response
+            let coverLetter = info.cover_letter || '';
+            let resumeBullets = info.resume_bullets || [];
+            let linkedinMessage = info.linkedin_message || '';
+
+            // Build skills HTML
+            const skillsHtml = skills.length > 0
+                ? `<div class="skills-container">${skills.map((s, i) => 
+                    `<span class="skill-tag" style="animation-delay: ${i * 0.05}s">${s}</span>`
+                  ).join('')}</div>`
+                : `<p>Skills data included in response.</p>`;
+
+            // Build resume bullets HTML
+            let bulletsHtml = '';
+            if (resumeBullets.length > 0) {
+                bulletsHtml = `<ul class="bullet-list">${resumeBullets.map(b => `<li>${b}</li>`).join('')}</ul>`;
+            } else {
+                bulletsHtml = '<p>Resume bullets included in Google Doc.</p>';
+            }
+
+            let html = `
+                <div class="banner success">
+                    ✅ Application content generated successfully!
+                </div>
+            `;
+
+            if (info.google_doc_link) {
+                html += `
+                    <a href="${info.google_doc_link}" target="_blank" class="doc-link">
+                        📄 Open Google Doc →
+                    </a>
+                `;
+            }
+
+            html += `
+                <div class="result-section expanded">
+                    <div class="result-section-header" onclick="toggleSection(this)">
+                        <span class="label"><span class="emoji">🔑</span> Extracted Skills</span>
+                        <span class="chevron">▼</span>
+                    </div>
+                    <div class="result-section-body">${skillsHtml}</div>
+                </div>
+            `;
+
+            if (coverLetter) {
+                html += `
+                    <div class="result-section expanded">
+                        <div class="result-section-header" onclick="toggleSection(this)">
+                            <span class="label"><span class="emoji">📝</span> Cover Letter</span>
+                            <span class="chevron">▼</span>
+                        </div>
+                        <div class="result-section-body">${coverLetter}</div>
+                    </div>
+                `;
+            }
+
+            if (resumeBullets.length > 0) {
+                html += `
+                    <div class="result-section expanded">
+                        <div class="result-section-header" onclick="toggleSection(this)">
+                            <span class="label"><span class="emoji">📋</span> Resume Bullets</span>
+                            <span class="chevron">▼</span>
+                        </div>
+                        <div class="result-section-body">${bulletsHtml}</div>
+                    </div>
+                `;
+            }
+
+            if (linkedinMessage) {
+                html += `
+                    <div class="result-section expanded">
+                        <div class="result-section-header" onclick="toggleSection(this)">
+                            <span class="label"><span class="emoji">💼</span> LinkedIn Message</span>
+                            <span class="chevron">▼</span>
+                        </div>
+                        <div class="result-section-body">${linkedinMessage}</div>
+                    </div>
+                `;
+            }
+
+            resultsDiv.innerHTML = html;
+        }
+
+        function renderError(message) {
+            resultsDiv.innerHTML = `
+                <div class="banner error">
+                    ❌ ${message}
+                </div>
+                <div class="result-placeholder" style="min-height: 200px;">
+                    <p>Check that:<br>
+                    • n8n is running at the configured URL<br>
+                    • The workflow is active (or use webhook-test URL)<br>
+                    • Google Docs & Sheets credentials are configured</p>
+                </div>
+            `;
+        }
+
+        function toggleSection(header) {
+            header.parentElement.classList.toggle('expanded');
+        }
+    </script>
+</body>
+</html>
